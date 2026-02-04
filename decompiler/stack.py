@@ -1079,9 +1079,13 @@ class StackSimulator:
                 self.push(update)
         elif op == 'LOAD_SUPER_ATTR':
             # Load attribute from super() - pops self, class, super builtin
+            # Bit 0 of arg indicates method-style access (needs NULL on stack)
             self_val = self.pop()
             class_val = self.pop()
             super_obj = self.pop()
+            is_method = arg is not None and (arg & 1)
+            if is_method:
+                self.push(NullValue())
             self.push(AttrValue(obj=CallValue(func=NameValue(name='super'), args=[]),
                                attr=argval))
 

@@ -1507,6 +1507,9 @@ class ASTCodeGenerator:
 
                 i += 1
 
+        # Save stack state - both branches need same starting stack
+        self.simulator.save_state(cond.condition_block.id)
+
         self.writeline(f"if {condition}:")
         self.indent_level += 1
 
@@ -1531,6 +1534,9 @@ class ASTCodeGenerator:
         # Process elif chains
         for elif_block, elif_body in cond.elif_chains:
             if elif_block.id not in ctx.processed_blocks:
+                # Restore stack state from branch point
+                self.simulator.restore_state(cond.condition_block.id)
+
                 # Get elif condition - similar to main if condition capture
                 elif_cond = "True"
                 ctx.processed_blocks.add(elif_block.id)
@@ -1606,6 +1612,9 @@ class ASTCodeGenerator:
                 break
 
         if else_blocks and has_real_else and cond.condition_type in (ConditionType.IF_ELSE, ConditionType.IF_ELIF_ELSE):
+            # Restore stack state from branch point
+            self.simulator.restore_state(cond.condition_block.id)
+
             self.writeline("else:")
             self.indent_level += 1
 

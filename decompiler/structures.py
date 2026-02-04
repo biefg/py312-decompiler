@@ -460,11 +460,22 @@ class StructureDetector:
 
             current = next_elif
 
-        # If there's a remaining block, it's the else clause
+        # If there's a remaining block, check if it's a real else body
         if current and current.id != (final_merge.id if final_merge else None):
-            # This is the else body
-            else_body = self._collect_branch_blocks(current, final_merge)
-            chain.append((current, else_body))
+            # Check if block only contains a return (common exit point, not else)
+            real_instrs = [i for i in current.instructions if i.opname != 'CACHE']
+            is_return_only = (
+                len(real_instrs) == 1 and
+                real_instrs[0].opname in ('RETURN_CONST', 'RETURN_VALUE')
+            ) or (
+                len(real_instrs) == 2 and
+                real_instrs[0].opname in ('LOAD_GLOBAL', 'LOAD_NAME', 'LOAD_FAST', 'LOAD_CONST') and
+                real_instrs[1].opname == 'RETURN_VALUE'
+            )
+            if not is_return_only:
+                # This block has real code, it's the else body
+                else_body = self._collect_branch_blocks(current, final_merge)
+                chain.append((current, else_body))
 
         return chain
 
